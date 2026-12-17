@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atef's Daily Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#eef3f9;color:#172334;margin:0;padding:18px}
+.app{max-width:650px;margin:auto}
+header{background:#173b65;color:white;text-align:center;padding:24px;border-radius:16px}
+h1{font-size:25px;margin:0 0 10px}
+.subtitle{margin:0;line-height:1.6}
+.panel{background:white;padding:18px;border-radius:14px;margin-top:15px;box-shadow:0 2px 8px #00000010}
+.date-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+input[type=date]{padding:10px;border:1px solid #94a3b8;border-radius:8px;font:inherit}
+.score{text-align:center;font-size:28px;font-weight:bold;color:#17447b}
+.progress{background:#dbe3ee;border-radius:20px;height:14px;overflow:hidden;margin-top:12px}
+.fill{background:#16a34a;height:100%;width:0;transition:width .2s}
+.group{color:#17447b;font-weight:bold;margin:22px 0 9px}
+.task{display:flex;align-items:center;justify-content:space-between;gap:12px;background:white;border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin:8px 0}
+.task.completed{background:#dcfce7;border-color:#15803d}
+.task-title{font-weight:bold}
+.task small{display:block;color:#475569;margin-top:5px}
+button{border:0;background:#17447b;color:white;padding:11px 15px;border-radius:9px;cursor:pointer;font-weight:bold;min-width:100px}
+button.done{background:#166534}
+button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+footer{text-align:center;margin:22px 0;color:#475569}
+@media(max-width:380px){body{padding:10px}.task{padding:10px}button{min-width:85px;padding:10px 8px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>🌟 ATEF'S DAILY REWARD CHART</h1>
+<p class="subtitle">My Discipline Journey<br>رحلتي نحو الانضباط</p>
+</header>
+
+<section class="panel">
+<div class="date-row">
+<label for="day"><strong>📅 Date / التاريخ</strong></label>
+<input type="date" id="day">
+</div>
+<p class="score" id="score" aria-live="polite">0 / 9 ⭐</p>
+<p id="percent" style="text-align:center">0% Completed</p>
+<div class="progress"><div class="fill" id="fill"></div></div>
+<p id="message" style="text-align:center">كل خطوة صغيرة تقرّبك لهدفك 💚</p>
+</section>
+
+<main id="tasks"></main>
+
+<section class="panel" style="text-align:center">
+<h3>🏆 Daily Reward / مكافأة اليوم</h3>
+<p id="reward">كمّل 6 مهام باش تحقق هدف اليوم!</p>
+</section>
+
+<footer>Small Steps Every Day, Big Results Over Time 💚</footer>
+</div>
+
+<script>
+const groups=[
+ {name:"🕌 Spiritual / الروحانيات",items:[
+  ["📖 Quran / القرآن","ورد يومي من المصحف"],
+  ["📿 Tasbih / التسبيح","1000 تسبيحة"]]},
+ {name:"💼 Work & Growth / العمل والتطوير",items:[
+  ["💼 Work / العمل","إنجاز أهم 3 أولويات"],
+  ["🎓 ISO 9001 / الجودة","20 دقيقة تعلّم"]]},
+ {name:"💪 Health & Mind / الصحة والتركيز",items:[
+  ["🏃 Sport / الرياضة","30–40 دقيقة أو مشي خفيف يوم الراحة"],
+  ["☕ Break / الاستراحة","15 دقيقة راحة"],
+  ["🧩 Sudoku / نشاط ذهني","15 دقيقة"]]},
+ {name:"📚 Learning / المعرفة",items:[
+  ["📚 Reading / القراءة","5 صفحات من كتاب"],
+  ["🎧 Podcast / بودكاست","15 دقيقة استماع"]]}
+];
+const day=document.getElementById("day");
+const tasks=document.getElementById("tasks");
+const total=groups.reduce((n,g)=>n+g.items.length,0);
+const prefix="atef-tracker-";
+
+function localDate(){
+ const d=new Date();
+ const y=d.getFullYear();
+ const m=String(d.getMonth()+1).padStart(2,"0");
+ const dd=String(d.getDate()).padStart(2,"0");
+ return `${y}-${m}-${dd}`;
+}
+day.value=localDate();
+
+function readProgress(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(prefix+day.value)||"[]");
+  return Array.isArray(saved)?saved:[];
+ }catch{return [];}
+}
+function saveProgress(values){
+ try{localStorage.setItem(prefix+day.value,JSON.stringify(values));}
+ catch{document.getElementById("message").textContent="تعذّر حفظ التقدم في هذا المتصفح.";}
+}
+function render(){
+ const saved=readProgress();
+ tasks.innerHTML="";
+ let index=0;
+ groups.forEach(group=>{
+  const heading=document.createElement("h2");
+  heading.className="group";
+  heading.textContent=group.name;
+  tasks.appendChild(heading);
+  group.items.forEach(([title,detail])=>{
+   const i=index++;
+   const row=document.createElement("div");
+   row.className="task"+(saved[i]?" completed":"");
+   const text=document.createElement("div");
+   const name=document.createElement("div");
+   name.className="task-title";
+   name.textContent=title;
+   const small=document.createElement("small");
+   small.textContent=detail;
+   text.append(name,small);
+   const btn=document.createElement("button");
+   btn.type="button";
+   btn.className=saved[i]?"done":"";
+   btn.textContent=saved[i]?"✓ Completed":"Done ✓";
+   btn.setAttribute("aria-pressed",String(!!saved[i]));
+   btn.addEventListener("click",()=>{
+    const values=readProgress();
+    values[i]=!values[i];
+    saveProgress(values);
+    render();
+   });
+   row.append(text,btn);
+   tasks.appendChild(row);
+  });
+ });
+ update(saved);
+}
+function update(saved){
+ const count=Array.from({length:total},(_,i)=>!!saved[i]).filter(Boolean).length;
+ document.getElementById("score").textContent=`${count} / ${total} ⭐`;
+ document.getElementById("percent").textContent=
+  `${Math.round(count/total*100)}% Completed / نسبة الإنجاز`;
+ document.getElementById("fill").style.width=(count/total*100)+"%";
+ document.getElementById("message").textContent=
+  count===total?"ما شاء الله! كمّلت مهام اليوم الكل 🎉":
+  count>=6?"برافو عاطف! حققت هدف اليوم 🌟":
+  "كل خطوة صغيرة تقرّبك لهدفك 💚";
+ document.getElementById("reward").textContent=
+  count===total?"🏆 Perfect Day / يوم مثالي!":
+  count>=6?"⭐ Successful Day / يوم ناجح!":
+  `باقي ${6-count} مهام لهدف اليوم`;
+}
+day.addEventListener("change",render);
+render();
+</script>
+</body>
+</html>
