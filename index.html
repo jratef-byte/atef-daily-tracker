@@ -48,7 +48,22 @@ footer{text-align:center;margin:22px 0;color:#475569}
 </section>
 
 <main id="tasks"></main>
+<section class="panel" id="monthly-dashboard">
+  <h2>📊 Monthly Dashboard / التقرير الشهري</h2>
 
+  <label for="monthSelect">📅 Select Month / اختر الشهر</label>
+  <input type="month" id="monthSelect">
+
+  <div style="margin-top:20px;line-height:2">
+    <p>📈 Monthly Progress: <strong id="monthlyProgress">0%</strong></p>
+    <p>⭐ Total Stars: <strong id="monthlyStars">0</strong></p>
+    <p>✅ Successful Days: <strong id="successfulDays">0</strong></p>
+  </div>
+
+  <h3>🎯 Habit Performance / أداء العادات</h3>
+  <div id="habitPerformance"></div>
+</section>
+ 
 <section class="panel" style="text-align:center">
 <h3>🏆 Daily Reward / مكافأة اليوم</h3>
 <p id="reward">كمّل 6 مهام باش تحقق هدف اليوم!</p>
@@ -133,6 +148,8 @@ function render(){
   });
  });
  update(saved);
+updateMonthlyDashboard();
+
 }
 function update(saved){
  const count=Array.from({length:total},(_,i)=>!!saved[i]).filter(Boolean).length;
@@ -149,8 +166,107 @@ function update(saved){
   count>=6?"⭐ Successful Day / يوم ناجح!":
   `باقي ${6-count} مهام لهدف اليوم`;
 }
+ // Monthly Dashboard
+const monthSelect = document.getElementById("monthSelect");
+monthSelect.value = localDate().slice(0, 7);
+
+function updateMonthlyDashboard() {
+  const month = monthSelect.value;
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return;
+
+  const [year, monthNumber] = month.split("-").map(Number);
+  const daysInMonth = new Date(year, monthNumber, 0).getDate();
+
+  const habitCounts = Array(total).fill(0);
+  let totalStars = 0;
+  let successfulDays = 0;
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = `${month}-${String(d).padStart(2, "0")}`;
+    let saved = [];
+
+    try {
+      const data = JSON.parse(
+        localStorage.getItem(prefix + date) || "[]"
+      );
+      if (Array.isArray(data)) saved = data;
+    } catch {}
+
+    let dailyStars = 0;
+
+    for (let i = 0; i < total; i++) {
+      if (saved[i] === true) {
+        dailyStars++;
+        habitCounts[i]++;
+      }
+    }
+
+    totalStars += dailyStars;
+    if (dailyStars >= 6) successfulDays++;
+  }
+
+  // Don't count future days in the current month
+  const today = localDate();
+  let elapsedDays = daysInMonth;
+
+  if (month === today.slice(0, 7)) {
+    elapsedDays = Number(today.slice(8, 10));
+  } else if (month > today.slice(0, 7)) {
+    elapsedDays = 0;
+  }
+
+  const possibleStars = elapsedDays * total;
+  const progress = possibleStars
+    ? Math.round(totalStars / possibleStars * 100)
+    : 0;
+
+  document.getElementById("monthlyProgress").textContent =
+    progress + "%";
+
+  document.getElementById("monthlyStars").textContent =
+    totalStars + " / " + possibleStars;
+
+  document.getElementById("successfulDays").textContent =
+    successfulDays + " / " + elapsedDays;
+
+  const container = document.getElementById("habitPerformance");
+  container.innerHTML = "";
+
+  let index = 0;
+
+  groups.forEach(group => {
+    group.items.forEach(([title]) => {
+      const percentage = elapsedDays
+        ? Math.round(habitCounts[index] / elapsedDays * 100)
+        : 0;
+
+      const row = document.createElement("div");
+      row.style.marginBottom = "14px";
+
+      const label = document.createElement("div");
+      label.textContent = `${title}: ${percentage}%`;
+
+      const bar = document.createElement("div");
+      bar.className = "progress";
+
+      const fill = document.createElement("div");
+      fill.className = "fill";
+      fill.style.width = percentage + "%";
+
+      bar.appendChild(fill);
+      row.append(label, bar);
+      container.appendChild(row);
+
+      index++;
+    });
+  });
+}
+
+monthSelect.addEventListener("change", updateMonthlyDashboard);
+
 day.addEventListener("change",render);
 render();
+updateMonthlyDashboard();
 </script>
 </body>
 </html>
